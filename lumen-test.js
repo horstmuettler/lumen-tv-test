@@ -47,7 +47,7 @@
       document.body.appendChild(badgeEl);
     }
     var v = document.querySelectorAll('video').length;
-    badgeEl.textContent = 'Lumen aktiv v0.4 · Videos: ' + v + ' · Werbung weg: ' + blocked;
+    badgeEl.textContent = 'Lumen aktiv v0.5 · Videos: ' + v + ' · Werbung weg: ' + blocked;
   }
   function toast(t) {
     if (!document.body) return;
@@ -78,12 +78,12 @@
     try { inp.value = localStorage.getItem('lumen-last') || ''; } catch (e) {}
     function go() {
       var u = (inp.value || '').trim(); if (!u) return;
+      if (u.indexOf('.') < 0) { toast('Bitte mit Endung, z. B. seite.de'); return; }
       if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
       try { localStorage.setItem('lumen-last', inp.value.trim()); } catch (e) {}
       location.href = u;
     }
     inp.addEventListener('keydown', function (e) { if (e.keyCode === 13 || e.keyCode === 65376) { e.preventDefault(); go(); } });
-    inp.addEventListener('change', go);
     var b = document.createElement('button'); b.textContent = 'Öffnen';
     b.style.cssText = 'font:600 32px sans-serif;padding:18px 48px;border-radius:40px;border:0;background:#007ADF;color:#fff';
     b.addEventListener('click', go);

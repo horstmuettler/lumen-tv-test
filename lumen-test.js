@@ -1,3 +1,7 @@
+/* Lumen Test – automatisch erzeugt mit build.sh, bitte core.js bearbeiten */
+(function () {
+  if (window.__lumenBoot) return; window.__lumenBoot = true;
+  var embedded = function () {
 /* Lumen Test – Machbarkeitstest fuer TizenBrew (ES5, keine Abhaengigkeiten) */
 (function () {
   if (window.__lumenTest) return;
@@ -47,7 +51,7 @@
       document.body.appendChild(badgeEl);
     }
     var v = document.querySelectorAll('video').length;
-    badgeEl.textContent = 'Lumen aktiv v0.6 · Videos: ' + v + ' · Werbung weg: ' + blocked;
+    badgeEl.textContent = 'Lumen aktiv ' + (window.__lumenSrc || '') + 'v0.7 · Videos: ' + v + ' · Werbung weg: ' + blocked;
   }
   function toast(t) {
     if (!document.body) return;
@@ -60,6 +64,13 @@
     }
     el.textContent = t; el.style.display = 'block';
     clearTimeout(el._t); el._t = setTimeout(function () { el.style.display = 'none'; }, 1200);
+  }
+
+  function exitApp() {
+    var ok = false;
+    try { tizen.application.getCurrentApplication().exit(); ok = true; } catch (e) {}
+    if (!ok) { try { window.close(); } catch (e2) {} }
+    setTimeout(function () { toast('Beenden geht hier nicht – bitte Home-Taste'); }, 600);
   }
 
   /* ---------- Startseite (auf example.com) ---------- */
@@ -91,6 +102,10 @@
     b.style.cssText = 'font:600 2.5vw sans-serif;padding:1.2vw 4vw;border-radius:40px;border:0;background:#007ADF;color:#fff';
     b.addEventListener('click', go);
     document.body.appendChild(h); document.body.appendChild(p); document.body.appendChild(inp); document.body.appendChild(preview); document.body.appendChild(b);
+    var quit = document.createElement('button'); quit.textContent = 'Beenden';
+    quit.style.cssText = 'position:fixed;left:2vw;top:2vw;font:600 2vw sans-serif;padding:1vw 3vw;border-radius:3vw;border:0;background:#8a2a3a;color:#fff';
+    quit.addEventListener('click', exitApp);
+    document.body.appendChild(quit);
     if (last && last.indexOf('.') > 0) {
       var lb = document.createElement('button'); lb.textContent = 'Zuletzt: ' + last;
       lb.style.cssText = 'font:2vw sans-serif;padding:1vw 3vw;border-radius:3vw;border:2px solid rgba(255,255,255,.3);background:transparent;color:#cfd6dc';
@@ -229,7 +244,7 @@
     if (k === KEY.BACK) {
       if (location.hostname === 'example.com' && isTop) {
         /* Auf der Startseite: App beenden */
-        try { tizen.application.getCurrentApplication().exit(); } catch (ex) {}
+        e.preventDefault(); exitApp();
         return;
       }
       e.preventDefault(); e.stopPropagation();
@@ -250,4 +265,15 @@
     setInterval(sweepAds, 2000);
     setTimeout(function () { move(KEY.D); }, 800);
   });
+})();
+  };
+  function fallback() { window.__lumenSrc = ''; embedded(); }
+  try {
+    var x = new XMLHttpRequest();
+    x.open('GET', 'https://raw.githubusercontent.com/horstmuettler/lumen-tv-test/main/core.js?t=' + Date.now());
+    x.timeout = 3000;
+    x.onload = function () { if (x.status === 200) { try { window.__lumenSrc = '⟳ '; (0, eval)(x.responseText); return; } catch (e) {} } fallback(); };
+    x.onerror = x.ontimeout = fallback;
+    x.send();
+  } catch (e) { fallback(); }
 })();

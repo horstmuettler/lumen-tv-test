@@ -47,7 +47,7 @@
       document.body.appendChild(badgeEl);
     }
     var v = document.querySelectorAll('video').length;
-    badgeEl.textContent = 'Lumen aktiv v0.3 · Videos: ' + v + ' · Werbung weg: ' + blocked;
+    badgeEl.textContent = 'Lumen aktiv v0.4 · Videos: ' + v + ' · Werbung weg: ' + blocked;
   }
   function toast(t) {
     if (!document.body) return;
@@ -199,6 +199,8 @@
   }
 
   /* ---------- Tasten ---------- */
+  var backDown = 0;
+  document.addEventListener('keyup', function (e) { if (e.keyCode === KEY.BACK) backDown = 0; }, true);
   document.addEventListener('keydown', function (e) {
     var k = e.keyCode, v = activeVideo(), t = e.target && e.target.tagName;
     if (k === KEY.ZERO && t !== 'INPUT') { e.preventDefault(); location.href = START; return; }
@@ -216,7 +218,14 @@
       return;
     }
     if (k === KEY.BACK) {
+      if (location.hostname === 'example.com' && isTop) {
+        /* Auf der Startseite: App beenden */
+        try { tizen.application.getCurrentApplication().exit(); } catch (ex) {}
+        return;
+      }
       e.preventDefault(); e.stopPropagation();
+      if (e.repeat || (backDown && Date.now() - backDown > 700)) { location.href = START; return; }
+      if (!backDown) backDown = Date.now();
       if (full) { toggleFull(full); return; }
       if (!isTop) { try { window.parent.focus(); } catch (e3) {} return; }
       if (location.href.indexOf(START) === 0) return; /* auf Startseite: nichts */

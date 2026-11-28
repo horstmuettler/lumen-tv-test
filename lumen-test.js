@@ -10,7 +10,19 @@
   function ready(fn) { if (document.body) fn(); else document.addEventListener('DOMContentLoaded', fn); }
 
   /* ---------- Werbung: Popups + typische Werbeelemente ---------- */
-  try { window.open = function () { blocked++; badge(); return null; }; } catch (e) {}
+  /* Neue Fenster kann der TV nicht anzeigen (dort fehlt unser Code): Links im selben Fenster oeffnen, Popups ohne Klick sperren */
+  var lastKey = 0;
+  try {
+    window.open = function (u) {
+      if (u && Date.now() - lastKey < 800 && String(u).indexOf('javascript:') !== 0) { location.href = u; return window; }
+      blocked++; badge(); return null;
+    };
+  } catch (e) {}
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest ? e.target.closest('a[target]') : null;
+    if (a && a.target !== '_self' && a.href) { a.target = '_self'; }
+  }, true);
+  document.addEventListener('keydown', function () { lastKey = Date.now(); }, true);
   var AD_SEL = ['[id^="ad-"]', '[id^="ads"]', '[class*="advert"]', '[class*="ad-banner"]', '[class*="ad-container"]',
     '[class*="adsbox"]', '[class*="sponsor"]', '[class*="popunder"]', 'iframe[src*="ads"]', 'iframe[src*="doubleclick"]',
     'iframe[src*="adserver"]', 'iframe[src*="banner"]', 'ins.adsbygoogle'].join(',');
@@ -35,7 +47,7 @@
       document.body.appendChild(badgeEl);
     }
     var v = document.querySelectorAll('video').length;
-    badgeEl.textContent = 'Lumen aktiv v0.2 · Videos: ' + v + ' · Werbung weg: ' + blocked;
+    badgeEl.textContent = 'Lumen aktiv v0.3 · Videos: ' + v + ' · Werbung weg: ' + blocked;
   }
   function toast(t) {
     if (!document.body) return;

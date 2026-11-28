@@ -35,7 +35,7 @@
       document.body.appendChild(badgeEl);
     }
     var v = document.querySelectorAll('video').length;
-    badgeEl.textContent = 'Lumen aktiv · Videos: ' + v + ' · Werbung weg: ' + blocked;
+    badgeEl.textContent = 'Lumen aktiv v0.2 · Videos: ' + v + ' · Werbung weg: ' + blocked;
   }
   function toast(t) {
     if (!document.body) return;
@@ -88,11 +88,24 @@
     return r;
   }
   function candidates() {
-    var list = document.querySelectorAll('a[href],button,input,select,textarea,video,iframe,[role="button"],[onclick],[tabindex]');
-    var out = [];
+    var list = document.querySelectorAll('a[href],button,input,select,textarea,video,iframe,label,summary,' +
+      '[role="button"],[role="link"],[role="checkbox"],[role="menuitem"],[onclick],[tabindex]');
+    var out = [], seen = [];
     for (var i = 0; i < list.length; i++) {
       var el = list[i]; if (el.closest && el.closest('[data-lumen-hidden]')) continue;
-      var r = visible(el); if (r) out.push({ el: el, r: r });
+      if (el.getAttribute('tabindex') === '-1' && el.tagName !== 'VIDEO') continue;
+      var r = visible(el); if (r) { out.push({ el: el, r: r }); seen.push(el); }
+    }
+    /* Knoepfe ohne echtes Button-Element (div/span mit Hand-Cursor) */
+    var extra = document.querySelectorAll('div,span,li,p,img');
+    for (var j = 0; j < extra.length && j < 4000; j++) {
+      var x = extra[j];
+      if (getComputedStyle(x).cursor !== 'pointer') continue;
+      if (x.parentElement && getComputedStyle(x.parentElement).cursor === 'pointer') continue;
+      var inside = false;
+      for (var q = 0; q < seen.length; q++) if (seen[q].contains(x) || x.contains(seen[q])) { inside = true; break; }
+      if (inside) continue;
+      var rx = visible(x); if (rx && rx.width < innerWidth * 0.9) out.push({ el: x, r: rx });
     }
     return out;
   }
@@ -162,6 +175,17 @@
     else { v.pause(); toast('❚❚'); }
   }
 
+  function clickEl(el) {
+    var r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+    var o = { bubbles: true, cancelable: true, view: window, clientX: x, clientY: y };
+    try {
+      el.dispatchEvent(new PointerEvent('pointerdown', o)); el.dispatchEvent(new MouseEvent('mousedown', o));
+      el.dispatchEvent(new PointerEvent('pointerup', o)); el.dispatchEvent(new MouseEvent('mouseup', o));
+    } catch (e) {}
+    el.click();
+    if (el.tagName === 'INPUT' && (el.type === 'checkbox' || el.type === 'radio')) toast(el.checked ? '☑' : '☐');
+  }
+
   /* ---------- Tasten ---------- */
   document.addEventListener('keydown', function (e) {
     var k = e.keyCode, v = activeVideo(), t = e.target && e.target.tagName;
@@ -175,19 +199,21 @@
     if (k === KEY.OK && cur && t !== 'INPUT') {
       e.preventDefault(); e.stopPropagation();
       if (cur.tagName === 'VIDEO') { if (cur.paused) { playPause(cur); if (!full) toggleFull(cur); } else toggleFull(cur); }
-      else cur.click();
+      else if (cur.tagName === 'IFRAME') { try { cur.contentWindow.focus(); toast('Im eingebetteten Bereich · Zurück = raus'); } catch (e2) {} }
+      else clickEl(cur);
       return;
     }
     if (k === KEY.BACK) {
       e.preventDefault(); e.stopPropagation();
       if (full) { toggleFull(full); return; }
+      if (!isTop) { try { window.parent.focus(); } catch (e3) {} return; }
       if (location.href.indexOf(START) === 0) return; /* auf Startseite: nichts */
       if (history.length > 1) history.back(); else location.href = START;
     }
   }, true);
 
   /* ---------- Start ---------- */
-  if (!isTop) return; /* in eingebetteten Frames nur Popup-Sperre */
+  if (!isTop) { window.addEventListener('focus', function () { setTimeout(function () { if (document.body) move(KEY.D); }, 100); }); return; }
   ready(function () {
     if (location.hostname === 'example.com') { startPage(); return; }
     sweepAds();

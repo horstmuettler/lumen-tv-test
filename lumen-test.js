@@ -47,7 +47,7 @@
       document.body.appendChild(badgeEl);
     }
     var v = document.querySelectorAll('video').length;
-    badgeEl.textContent = 'Lumen aktiv v0.5 · Videos: ' + v + ' · Werbung weg: ' + blocked;
+    badgeEl.textContent = 'Lumen aktiv v0.6 · Videos: ' + v + ' · Werbung weg: ' + blocked;
   }
   function toast(t) {
     if (!document.body) return;
@@ -66,16 +66,19 @@
   function startPage() {
     document.title = 'Lumen Test';
     document.body.innerHTML = '';
-    document.body.style.cssText = 'margin:0;height:100vh;background:radial-gradient(ellipse at 40% 45%,#123f3a,#0a2026 35%,#05070b 75%);' +
-      'color:#fff;font-family:sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:40px';
-    var h = document.createElement('div'); h.style.cssText = 'font:700 64px sans-serif'; h.textContent = 'Lumen Test';
-    var p = document.createElement('div'); p.style.cssText = 'font:28px sans-serif;color:#aab4bc;text-align:center;max-width:1300px';
+    document.body.style.cssText = 'margin:0;height:100vh;overflow:hidden;background:radial-gradient(ellipse at 40% 45%,#123f3a,#0a2026 35%,#05070b 75%);' +
+      'color:#fff;font-family:sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.5vw';
+    var h = document.createElement('div'); h.style.cssText = 'font:700 5vw sans-serif'; h.textContent = 'Lumen Test';
+    var p = document.createElement('div'); p.style.cssText = 'font:2vw sans-serif;color:#aab4bc;text-align:center;max-width:85vw';
     p.textContent = 'Adresse eingeben (am einfachsten mit der SmartThings-Tastatur), dann OK. ' +
       'Auf jeder Seite: Pfeiltasten = Fokus springen, OK = klicken, im Video ◀ ▶ = 30 s spulen, Zurück = zurück, Taste 0 = hierher.';
     var inp = document.createElement('input'); inp.type = 'url'; inp.placeholder = 'z. B. seite.de';
-    inp.style.cssText = 'width:1100px;font:36px sans-serif;padding:22px 32px;border-radius:44px;border:3px solid rgba(255,255,255,.3);' +
+    inp.style.cssText = 'box-sizing:border-box;width:80vw;font:3vw sans-serif;padding:1.5vw 2.5vw;border-radius:4vw;border:3px solid rgba(255,255,255,.3);' +
       'background:rgba(255,255,255,.08);color:#fff;outline:none';
-    try { inp.value = localStorage.getItem('lumen-last') || ''; } catch (e) {}
+    var preview = document.createElement('div');
+    preview.style.cssText = 'font:600 2.6vw sans-serif;color:#fff;min-height:3.5vw;max-width:85vw;word-break:break-all;text-align:center';
+    inp.addEventListener('input', function () { preview.textContent = inp.value ? 'Eingabe: ' + inp.value : ''; });
+    var last = ''; try { last = localStorage.getItem('lumen-last') || ''; } catch (e) {}
     function go() {
       var u = (inp.value || '').trim(); if (!u) return;
       if (u.indexOf('.') < 0) { toast('Bitte mit Endung, z. B. seite.de'); return; }
@@ -85,9 +88,15 @@
     }
     inp.addEventListener('keydown', function (e) { if (e.keyCode === 13 || e.keyCode === 65376) { e.preventDefault(); go(); } });
     var b = document.createElement('button'); b.textContent = 'Öffnen';
-    b.style.cssText = 'font:600 32px sans-serif;padding:18px 48px;border-radius:40px;border:0;background:#007ADF;color:#fff';
+    b.style.cssText = 'font:600 2.5vw sans-serif;padding:1.2vw 4vw;border-radius:40px;border:0;background:#007ADF;color:#fff';
     b.addEventListener('click', go);
-    document.body.appendChild(h); document.body.appendChild(p); document.body.appendChild(inp); document.body.appendChild(b);
+    document.body.appendChild(h); document.body.appendChild(p); document.body.appendChild(inp); document.body.appendChild(preview); document.body.appendChild(b);
+    if (last && last.indexOf('.') > 0) {
+      var lb = document.createElement('button'); lb.textContent = 'Zuletzt: ' + last;
+      lb.style.cssText = 'font:2vw sans-serif;padding:1vw 3vw;border-radius:3vw;border:2px solid rgba(255,255,255,.3);background:transparent;color:#cfd6dc';
+      lb.addEventListener('click', function () { inp.value = last; go(); });
+      document.body.appendChild(lb);
+    }
     badgeEl = null; badge(); setTimeout(function () { setFocus(inp); }, 300);
   }
 
